@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yagi-Uda Antenna Calculator</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+        }
+        .input-group {
+            margin: 15px 0;
+            position: relative;
+        }
+        label {
+            display: inline-block;
+            width: 200px;
+            font-weight: bold;
+        }
+        input[type="number"], input[type="text"] {
+            width: 150px;
+            padding: 5px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            padding: 8px 15px;
+            margin: 5px;
+            background-color: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background-color: #45a049;
+        }
+        button.secondary {
+            background-color: #008CBA;
+        }
+        button.secondary:hover {
+            background-color: #007399;
+        }
+        textarea {
+            width: 100%;
+            height: 400px;
+            font-family: 'Courier New', monospace;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-top: 20px;
+        }
+        .button-group {
+            text-align: center;
+            margin: 20px 0;
+        }
+        .info {
+            background-color: #e7f3ff;
+            padding: 10px;
+            border-left: 4px solid #2196F3;
+            margin: 10px 0;
+        }
+        .warning {
+            background-color: #fff3cd;
+            padding: 10px;
+            border-left: 4px solid #ffc107;
+            margin: 10px 0;
+        }
+        
+        /* Help chip styles */
+        .help-icon {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            background-color: #2196F3;
+            color: white;
+            border-radius: 50%;
+            text-align: center;
+            line-height: 20px;
+            font-size: 14px;
+            cursor: pointer;
+            margin-left: 10px;
+            font-weight: bold;
+            vertical-align: middle;
+        }
+        .help-icon:hover {
+            background-color: #0b7dda;
+        }
+        
+        /* Modal styles */
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0,0,0,0.4);
+        }
+        .modal-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            border-radius: 10px;
+            width: 80%;
+            max-width: 600px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+        }
+        .modal-header {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            color: #2196F3;
+            border-bottom: 2px solid #2196F3;
+            padding-bottom: 10px;
+        }
+        .modal-body {
+            font-size: 15px;
+            line-height: 1.6;
+        }
+        .modal-body p {
+            margin: 10px 0;
+        }
+        .modal-body strong {
+            color: #333;
+        }
+        .modal-body ul {
+            margin-left: 20px;
+        }
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .close:hover,
+        .close:focus {
+            color: #000;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Yagi-Uda Antenna Calculator</h1>
+        
+        <form name="generator">
+            <div class="input-group">
+                <label for="freq">Frequency (MHz):</label>
+                <input type="number" id="freq" name="freq" value="433" step="0.001">
+                <span class="help-icon" onclick="showHelp('frequency')">?</span>
+            </div>
+            
+            <div class="input-group">
+                <label for="elemente">Number of Elements:</label>
+                <input type="number" id="elemente" name="elemente" value="5" min="2" max="25">
+                <button type="button" onclick="increase()">+</button>
+                <button type="button" onclick="decrease()">-</button>
+                <span class="help-icon" onclick="showHelp('elements')">?</span>
+            </div>
+            
+            <div class="warning" id="twoElementWarning" style="display: none;">
+                <strong>2 Elements:</strong> This is a minimal configuration with only Reflector + Dipole (no directors). Gain will be approximately 5-6 dBi.
+            </div>
+            
+            <div class="input-group">
+                <label for="spacing">Spacing Constant (λ):</label>
+                <input type="number" id="spacing" name="spacing" value="0.2" step="0.01" min="0.1" max="0.5">
+                <span class="help-icon" onclick="showHelp('spacing')">?</span>
+            </div>
+            
+            <div class="info">
+                <strong>Note:</strong> Standard spacing is 0.2λ. Typical range: 0.15λ - 0.25λ
+            </div>
+            
+            <div class="input-group">
+                <label for="parasitic">Parasitic Diameter (mm):</label>
+                <input type="number" id="parasitic" name="parasitic" value="6" step="0.1">
+                <span class="help-icon" onclick="showHelp('parasitic')">?</span>
+            </div>
+            
+            <div class="input-group">
+                <label for="boom">Boom Diameter (mm):</label>
+                <input type="number" id="boom" name="boom" value="10" step="0.1">
+                <span class="help-icon" onclick="showHelp('boom')">?</span>
+            </div>
+            
+            <div class="input-group">
+                <label for="boomlength">Boom Length (mm):</label>
+                <input type="text" id="boomlength" name="boomlength" readonly>
+                <span class="help-icon" onclick="showHelp('boomlength')">?</span>
+            </div>
+            
+            <div class="input-group">
+                <label for="gain">Estimated Gain (dBi):</label>
+                <input type="text" id="gain" name="gain" readonly>
+                <span class="help-icon" onclick="showHelp('gain')">?</span>
+            </div>
+            
+            <div class="button-group">
+                <button type="button" class="secondary" onclick="dim_rest()">Update Estimates</button>
+                <button type="button" onclick="rechnen()">Calculate Full Design</button>
+            </div>
+            
+            <textarea name="result" readonly>Results will appear here...</textarea>
+        </form>
+    </div>
+
+    <!-- Help Modal -->
+    <div id="helpModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeHelp()">&times;</span>
+            <div class="modal-header" id="helpTitle"></div>
+            <div class="modal-body" id="helpContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // Help content database
+        const helpContent = {
+            frequency: {
+                title: "Frequency (MHz)",
+                content: `
+                    <p><strong>What it is:</strong> The operating frequency of your antenna in megahertz (MHz).</p>
+                    <p><strong>Why it matters:</strong> All antenna dimensions are calculated based on the wavelength (λ), which depends on frequency:</p>
+                    <p><strong>λ = 300 / f</strong> (where f is in MHz, λ is in meters)</p>
+                    <p><strong>Examples:</strong></p>
+                    <ul>
+                        <li>433 MHz → λ = 69.3 cm (ISM band, LoRa, remote controls)</li>
+                        <li>868 MHz → λ = 34.6 cm (ISM band, IoT)</li>
+                        <li>2400 MHz → λ = 12.5 cm (WiFi, Bluetooth)</li>
+                    </ul>
+                    <p><strong>Impact:</strong> Higher frequency = shorter antenna. The antenna must be precisely sized for your frequency for optimal performance.</p>
+                `
+            },
+            elements: {
+                title: "Number of Elements",
+                content: `
+                    <p><strong>What it is:</strong> The total number of metal rods/tubes in your Yagi antenna.</p>
+                    <p><strong>Types of elements:</strong></p>
+                    <ul>
+                        <li><strong>Reflector (1):</strong> Behind the dipole, reflects waves forward</li>
+                        <li><strong>Dipole (1):</strong> The driven element, connected to your radio</li>
+                        <li><strong>Directors (0 or more):</strong> In front of dipole, focus the beam</li>
+                    </ul>
+                    <p><strong>Performance trade-offs:</strong></p>
+                    <ul>
+                        <li><strong>2 elements:</strong> ~5-6 dBi gain, short, basic directivity</li>
+                        <li><strong>3 elements:</strong> ~8-9 dBi gain, compact, good for portable use</li>
+                        <li><strong>5 elements:</strong> ~11-12 dBi gain, good compromise</li>
+                        <li><strong>10+ elements:</strong> ~15+ dBi gain, very directional, longer, harder to build</li>
+                    </ul>
+                    <p><strong>Impact:</strong> More elements = higher gain and narrower beam, but longer antenna and more critical tuning.</p>
+                `
+            },
+            spacing: {
+                title: "Spacing Constant (λ)",
+                content: `
+                    <p><strong>What it is:</strong> The distance between elements, expressed as a fraction of the wavelength (λ).</p>
+                    <p><strong>Standard value:</strong> 0.2λ (one-fifth of the wavelength)</p>
+                    <p><strong>How it works:</strong></p>
+                    <ul>
+                        <li>Each element is placed at multiples of this spacing from the reflector</li>
+                        <li>For 433 MHz with 0.2λ: spacing = 0.2 × 693 mm = 138 mm</li>
+                        <li>Reflector at 0 mm, Dipole at 138 mm, Director #1 at 276 mm, etc.</li>
+                    </ul>
+                    <p><strong>Effect on performance:</strong></p>
+                    <ul>
+                        <li><strong>0.15λ - 0.18λ:</strong> Tighter coupling, higher gain, narrower bandwidth, lower impedance</li>
+                        <li><strong>0.2λ:</strong> Optimal balance (standard design)</li>
+                        <li><strong>0.22λ - 0.25λ:</strong> Looser coupling, wider bandwidth, easier impedance matching</li>
+                    </ul>
+                    <p><strong>Phase relationship:</strong> The spacing controls how waves from each element interfere. At 0.2λ spacing with proper element lengths, waves add constructively forward and cancel backward.</p>
+                    <p><strong>Recommendation:</strong> Use 0.2λ unless you have specific requirements. Smaller spacing for directors (0.15λ) can increase gain.</p>
+                `
+            },
+            parasitic: {
+                title: "Parasitic Element Diameter",
+                content: `
+                    <p><strong>What it is:</strong> The diameter (thickness) of the metal rods/tubes used for the reflector and directors.</p>
+                    <p><strong>Why "parasitic"?</strong> These elements are NOT connected to your radio - they work by electromagnetic coupling (induced currents). Only the dipole is "driven" (connected).</p>
+                    <p><strong>Recommended sizes for 433 MHz:</strong></p>
+                    <ul>
+                        <li><strong>4-6 mm:</strong> Optimal (aluminum or copper tube)</li>
+                        <li><strong>2-3 mm:</strong> Works, but mechanically weak</li>
+                        <li><strong>8-10 mm:</strong> Works, gives wider bandwidth, easier to build</li>
+                    </ul>
+                    <p><strong>Effect on dimensions:</strong></p>
+                    <ul>
+                        <li><strong>Thicker elements:</strong> Need to be slightly shorter (1-2 cm less)</li>
+                        <li><strong>Thinner elements:</strong> Closer to theoretical length</li>
+                        <li><strong>Rule of thumb:</strong> λ/D ratio should be 100-500 (wavelength/diameter)</li>
+                    </ul>
+                    <p><strong>Impact on performance:</strong></p>
+                    <ul>
+                        <li>Wider bandwidth with thicker elements</li>
+                        <li>Less critical tuning with thicker elements</li>
+                        <li>Mechanical strength increases with thickness</li>
+                    </ul>
+                `
+            },
+            boom: {
+                title: "Boom Diameter",
+                content: `
+                    <p><strong>What it is:</strong> The diameter of the supporting structure (the "backbone") that holds all elements in place.</p>
+                    <p><strong>Construction:</strong></p>
+                    <ul>
+                        <li>The boom runs perpendicular to all the elements</li>
+                        <li>Elements are mounted to or through the boom</li>
+                        <li>Usually made of wood, plastic, or non-conductive material</li>
+                        <li>Can also be metal (aluminum) if elements are properly insulated</li>
+                    </ul>
+                    <p><strong>Typical sizes:</strong></p>
+                    <ul>
+                        <li><strong>10-15 mm:</strong> Good for 433 MHz antennas</li>
+                        <li><strong>20-25 mm:</strong> For heavier/longer antennas</li>
+                        <li><strong>PVC pipe:</strong> Common choice (cheap, non-conductive)</li>
+                    </ul>
+                    <p><strong>Effect on performance:</strong></p>
+                    <ul>
+                        <li>Thicker boom provides better mechanical stability</li>
+                        <li>Metallic boom near elements can detune the antenna (affects element lengths)</li>
+                        <li>The calculator accounts for boom diameter in element length corrections</li>
+                        <li>Larger boom diameter = slightly longer element lengths needed</li>
+                    </ul>
+                    <p><strong>Pro tip:</strong> Use non-conductive boom (wood/plastic/PVC) to avoid detuning effects and simplify construction.</p>
+                `
+            },
+            boomlength: {
+                title: "Boom Length",
+                content: `
+                    <p><strong>What it is:</strong> The total length of the boom from the reflector to the last director.</p>
+                    <p><strong>Calculation:</strong> Boom Length = Spacing × (Number of Elements - 1)</p>
+                    <p><strong>Example for 433 MHz, 5 elements, 0.2λ spacing:</strong></p>
+                    <ul>
+                        <li>λ = 693 mm</li>
+                        <li>Spacing = 0.2 × 693 = 138 mm</li>
+                        <li>Boom length = 138 × (5-1) = 552 mm</li>
+                    </ul>
+                    <p><strong>Physical meaning:</strong></p>
+                    <ul>
+                        <li>Longer boom = more elements possible = higher gain</li>
+                        <li>Longer boom = more directional (narrower beam)</li>
+                        <li>Longer boom = mechanically more challenging</li>
+                    </ul>
+                    <p><strong>Practical considerations:</strong></p>
+                    <ul>
+                        <li>Add 50-100 mm extra for mounting hardware at each end</li>
+                        <li>Ensure boom is strong enough to support its own weight</li>
+                        <li>Consider wind loading for outdoor installations</li>
+                    </ul>
+                `
+            },
+            gain: {
+                title: "Antenna Gain (dBi)",
+                content: `
+                    <p><strong>What it is:</strong> How much better your antenna is compared to a theoretical isotropic radiator (omnidirectional point source).</p>
+                    <p><strong>Understanding dBi:</strong></p>
+                    <ul>
+                        <li><strong>0 dBi:</strong> Isotropic radiator (theoretical reference)</li>
+                        <li><strong>2.15 dBi:</strong> Simple dipole antenna</li>
+                        <li><strong>5-6 dBi:</strong> 2-element Yagi</li>
+                        <li><strong>8-9 dBi:</strong> 3-element Yagi</li>
+                        <li><strong>12-14 dBi:</strong> 5-7 element Yagi</li>
+                        <li><strong>15-18 dBi:</strong> 10+ element Yagi</li>
+                    </ul>
+                    <p><strong>What gain means in practice:</strong></p>
+                    <ul>
+                        <li><strong>+3 dBi:</strong> Doubles effective radiated power</li>
+                        <li><strong>+6 dBi:</strong> 4× power increase</li>
+                        <li><strong>+10 dBi:</strong> 10× power increase</li>
+                    </ul>
+                    <p><strong>The trade-off:</strong></p>
+                    <ul>
+                        <li>Higher gain = narrower beam (you must aim the antenna)</li>
+                        <li>Higher gain = longer antenna</li>
+                        <li>Higher gain = more critical construction and tuning</li>
+                    </ul>
+                    <p><strong>Beamwidth approximation:</strong></p>
+                    <ul>
+                        <li>5 dBi: ~80° beamwidth</li>
+                        <li>10 dBi: ~50° beamwidth</li>
+                        <li>15 dBi: ~30° beamwidth</li>
+                    </ul>
+                    <p><strong>Note:</strong> The calculated gain is approximate. Real-world performance depends on construction quality, materials, and environment.</p>
+                `
+            }
+        };
+
+        // Modal functions
+        function showHelp(topic) {
+            const modal = document.getElementById('helpModal');
+            const title = document.getElementById('helpTitle');
+            const content = document.getElementById('helpContent');
+            
+            if (helpContent[topic]) {
+                title.textContent = helpContent[topic].title;
+                content.innerHTML = helpContent[topic].content;
+                modal.style.display = 'block';
+            }
+        }
+
+        function closeHelp() {
+            document.getElementById('helpModal').style.display = 'none';
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('helpModal');
+            if (event.target == modal) {
+                modal.style.display = 'none';
+            }
+        }
+
+        // Initialize on page load
+        window.onload = function() {
+            dim_rest();
+        };
+
+        function increase() {
+            let elements = document.generator.elemente.value * 1;
+            if (elements < 25) elements = elements + 1;
+            document.generator.elemente.value = elements;
+            dim_rest();
+        }
+
+        function decrease() {
+            let elements = document.generator.elemente.value * 1;
+            if (elements > 2) elements = elements - 1;
+            document.generator.elemente.value = elements;
+            dim_rest();
+        }
+
+        function dim_rest() {
+            let freq = document.generator.freq.value * 1;
+            let elements = document.generator.elemente.value * 1;
+            let spacing = document.generator.spacing.value * 1;
+            
+            // Show warning for 2 elements
+            let warning = document.getElementById('twoElementWarning');
+            if (elements == 2) {
+                warning.style.display = 'block';
+            } else {
+                warning.style.display = 'none';
+            }
+            
+            let lambda = 300000 / freq;
+            let laenge_lambda = (elements - 1) * spacing;
+            
+            // Gain calculations
+            let g1 = 3.39 * Math.log(laenge_lambda) + 9.15;
+            let g2 = 10 * Math.log(5.4075 * laenge_lambda + 4.25) / Math.log(10);
+            let g3 = 7.773 * Math.log(laenge_lambda) / Math.log(10) + 9.28;
+            
+            document.generator.boomlength.value = Math.round(spacing * (elements - 1) * lambda);
+            document.generator.gain.value = Math.round(100 * (g1 + g2 + g3)) / 300;
+        }
+
+        function rechnen() {
+            let freq = document.generator.freq.value * 1;
+            let elements = document.generator.elemente.value * 1;
+            let parasitic = document.generator.parasitic.value * 1;
+            let boom = document.generator.boom.value * 1;
+            let spacing = document.generator.spacing.value * 1;
+            
+            let lambda = 300000 / freq;
+            let boom_dicke_lambda = boom / lambda;
+            let direktor_lambda = parasitic / lambda;
+            
+            // Control limits
+            if (boom_dicke_lambda <= 0.002) {
+                boom_dicke_lambda = 0.002;
+                boom = lambda * 0.002;
+            }
+            if (boom_dicke_lambda >= 0.04) {
+                boom_dicke_lambda = 0.04;
+                boom = lambda * 0.04;
+            }
+            
+            if (direktor_lambda <= 0.001) {
+                direktor_lambda = 0.001;
+                parasitic = lambda * 0.001;
+            }
+            if (direktor_lambda >= 0.04) {
+                direktor_lambda = 0.04;
+                parasitic = lambda * 0.04;
+            }
+            
+            let result = "**** YAGI UDA ANTENNA ****\n";
+            result += "Design based on NBS TECHNICAL NOTE 688\n";
+            result += "Modified with configurable spacing\n";
+            result += "---------------------------------------------------\n";
+            result += "Frequency  :  " + freq + "  MHz\n";
+            result += "Wavelength :  " + Math.round(1000 * lambda) / 1000 + "  mm\n";
+            result += "Spacing    :  " + spacing + "λ  (" + Math.round(spacing * lambda) + " mm)\n";
+            result += "d/lambda   :  " + Math.round(1000 * direktor_lambda) / 1000 + "    ( min.: 0.001 , max.: 0.04 )\n";
+            result += "D/lambda   :  " + Math.round(1000 * boom_dicke_lambda) / 1000 + "    ( min.: 0.002 , max.: 0.04 )\n";
+            
+            let dl = direktor_lambda;
+            let laenge_lambda = (elements - 1) * spacing;
+            
+            // Gain calculations
+            let g1 = 3.39 * Math.log(laenge_lambda) + 9.15;
+            let g2 = 10 * Math.log(5.4075 * laenge_lambda + 4.25) / Math.log(10);
+            let g3 = 7.773 * Math.log(laenge_lambda) / Math.log(10) + 9.28;
+            let gain = (g1 + g2 + g3) / 3;
+            
+            result += "Boomlength :  " + Math.round((elements - 1) * spacing * lambda) + "  mm\n";
+            result += "Elements   :  " + elements + "\n";
+            
+            if (elements == 2) {
+                result += "Configuration: Reflector + Dipole (no directors)\n";
+            }
+            
+            result += "Gain       :  " + Math.round(10 * gain) / 10 + "  dBi    (approx.)\n";
+            result += "---------------------------------------------------\n";
+            
+            // REFLECTOR
+            let abstand = [];
+            let dimension = [];
+            abstand[0] = 0;
+            dimension[0] = lambda * (0.4593 - 0.005 * Math.log(dl));
+            result += "Reflector Length [mm] : " + Math.round(dimension[0]) + "\n";
+            result += "Reflector Position [mm] : " + Math.round(abstand[0]) + "\n";
+            
+            // DIPOLE
+            abstand[1] = spacing * lambda;
+            dimension[1] = 0.482 * lambda;
+            result += "---------------------------------\n";
+            result += "Dipole Length [mm] : " + Math.round(dimension[1]) + "\n";
+            result += "Dipole Position [mm] : " + Math.round(abstand[1]) + "\n";
+            
+            // DIRECTORS (only if more than 2 elements)
+            if (elements > 2) {
+                let j = 1;
+                let remainingElements = elements - 2;
+                
+                while (remainingElements > 0) {
+                    j++;
+                    abstand[j] = spacing * j * lambda;
+                    dimension[j] = lambda * (-44674 * dl * dl * dl * dl + 2008.3 * dl * dl * dl + 23.178 * dl * dl - 3.1463 * dl + 0.4675);
+                    dimension[j] = dimension[j] + lambda * (0.5 * boom_dicke_lambda + 0.002);
+                    result += "---------------------------------\n";
+                    result += "Director #" + (j - 1) + " Length [mm] : " + Math.round(dimension[j]) + "\n";
+                    result += "Director #" + (j - 1) + " Position [mm] : " + Math.round(abstand[j]) + "\n";
+                    remainingElements--;
+                }
+            }
+            
+            result += "---------------------------------\n";
+            result += "Calculations based on NBS TECHNICAL NOTE 688\n";
+            result += "Length might be slightly too long.\n";
+            result += "Manufacturing Tolerances : < " + Math.round(0.002 * lambda) + "  mm\n\n";
+            
+            if (spacing != 0.2) {
+                result += "NOTE: Non-standard spacing (" + spacing + "λ) may affect performance.\n";
+                result += "Standard spacing is 0.2λ. Adjust and test as needed.\n";
+            }
+            
+            if (elements == 2) {
+                result += "\nIMPORTANT: 2-element configuration provides basic directivity.\n";
+                result += "For better performance, consider adding directors (3+ elements).\n";
+            }
+            
+            document.generator.boomlength.value = Math.round((elements - 1) * spacing * lambda);
+            document.generator.freq.value = freq;
+            document.generator.parasitic.value = Math.round(100 * parasitic) / 100;
+            document.generator.boom.value = Math.round(100 * boom) / 100;
+            document.generator.gain.value = gain.toPrecision(2);
+            document.generator.result.value = result;
+        }
+    </script>
+</body>
+</html>
